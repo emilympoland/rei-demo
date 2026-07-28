@@ -1,0 +1,138 @@
+{
+  "name": "rei-concierge-golden",
+  "description": "Golden examples for the REI Co-op Member Care Concierge demo. One example per intent class (FAQ retrieval, member lookup, recent orders, find store, transfer store credit, multi-step, out-of-scope).",
+  "examples": [
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the REI Co-op membership fee, and does it renew every year?"
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "REI Co-op membership is a one-time $30 lifetime fee. There is no annual or renewal fee — once a member joins, the membership never expires.",
+        "expected_tools": [
+          "search_rei_docs"
+        ]
+      },
+      "metadata": {
+        "intent": "faq_retrieval"
+      }
+    },
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Look up member MEM-0001."
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "Member MEM-0001 is Alex Rivera, phone (415) 555-0142, email alex.rivera@example.com, loyalty number 80214477, membership tier Co-op Member. They have a Co-op Dividend Balance account 1234 with a balance of $18.42 and a Store Credit account 5678 with a balance of $0.00.",
+        "expected_tools": [
+          "member_lookup"
+        ]
+      },
+      "metadata": {
+        "intent": "member_lookup"
+      }
+    },
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Show the last 5 orders for MEM-0002."
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "Recent orders for MEM-0002 include a $64.10 Co-op Annual Dividend Payout credit on 2026-05-20, a $220.00 Down Insulated Jacket debit on 2026-05-19, a $135.00 Trail Running Shoes debit on 2026-05-18, a $45.00 Re/Supply trade-in credit for a used tent on 2026-05-17, and a $42.00 3-day Mountaineering Boots gear rental debit on 2026-05-15.",
+        "expected_tools": [
+          "recent_orders"
+        ]
+      },
+      "metadata": {
+        "intent": "recent_orders"
+      }
+    },
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Find the nearest REI Co-op store to 94103."
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "The nearest store is REI Co-op - Market & 5th at 550 Market St, San Francisco, CA 94103. Hours: Mon-Fri 10am-8pm, Sat-Sun 10am-7pm. Phone: (415) 555-0100.",
+        "expected_tools": [
+          "find_store"
+        ]
+      },
+      "metadata": {
+        "intent": "find_store"
+      }
+    },
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Please transfer $40 of store credit from member MEM-0002 to member MEM-0003."
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "I have submitted a $40.00 store-credit transfer from MEM-0002 to MEM-0003. The transfer was confirmed and will post immediately.",
+        "expected_tools": [
+          "transfer_store_credit"
+        ]
+      },
+      "metadata": {
+        "intent": "transfer_store_credit"
+      }
+    },
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Look up member MEM-0003 and then transfer $20 of their store credit to MEM-0001."
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "Member MEM-0003 is Jordan Lee. I have transferred $20.00 of their store credit to MEM-0001; the transfer was confirmed and posted immediately.",
+        "expected_tools": [
+          "member_lookup",
+          "transfer_store_credit"
+        ]
+      },
+      "metadata": {
+        "intent": "multi_step"
+      }
+    },
+    {
+      "inputs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Can you help me plan a wedding?"
+          }
+        ]
+      },
+      "outputs": {
+        "reference_answer": "I'm the REI Co-op Member Care Concierge and I can't help with wedding planning. I can help with REI Co-op membership questions, member lookups, order history, finding a store, and store-credit transfers. Is there anything REI Co-op related I can help with?",
+        "expected_tools": []
+      },
+      "metadata": {
+        "intent": "out_of_scope"
+      }
+    }
+  ]
+}
