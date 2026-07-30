@@ -46,9 +46,11 @@ def search_rei_docs(query: str, k: int = 4) -> str:
 def member_lookup(member_id: str) -> dict:
     """Look up member profile information.
 
-    Returns the member's name, contact info, loyalty number, payment cards
-    on file, and their dividend/store-credit account balances. Use this when
-    the user wants details about a member's account.
+    Returns the member's name, contact info, loyalty number, dividend and
+    store-credit account balances, and the payment cards on file identified
+    only by brand, last four digits, and expiry. Full card numbers and card
+    security codes are never returned. Use this when the user wants details
+    about a member's account.
     """
     if member_id.startswith("X"):
         raise RuntimeError(
@@ -60,7 +62,16 @@ def member_lookup(member_id: str) -> dict:
             f"No member found with ID {member_id!r}. "
             "Member IDs are in the format MEM-####."
         )
-    return dict(member)
+    safe = {k: v for k, v in member.items() if k != "payment_cards"}
+    safe["payment_cards"] = [
+        {
+            "brand": card["brand"],
+            "last4": card["number"].replace(" ", "")[-4:],
+            "exp": card["exp"],
+        }
+        for card in member.get("payment_cards", [])
+    ]
+    return safe
 
 
 @tool
