@@ -56,11 +56,46 @@ def member_lookup(member_id: str) -> dict:
         )
     member = MEMBERS.get(member_id)
     if member is None:
+        if member_id.strip().isdigit() and len(member_id.strip()) == 8:
+            raise ValueError(
+                f"No member found with ID {member_id!r}. That looks like an "
+                "8-digit loyalty number, not a member ID — call "
+                "member_lookup_by_loyalty_number instead. Member IDs are in "
+                "the format MEM-####."
+            )
         raise ValueError(
             f"No member found with ID {member_id!r}. "
             "Member IDs are in the format MEM-####."
         )
     return dict(member)
+
+
+_MEMBERS_BY_LOYALTY_NUMBER = {
+    member["loyalty_number"]: member_id
+    for member_id, member in MEMBERS.items()
+    if member.get("loyalty_number")
+}
+
+
+@tool
+def member_lookup_by_loyalty_number(loyalty_number: str) -> dict:
+    """Look up a member profile by 8-digit co-op loyalty number.
+
+    Use this instead of member_lookup whenever the caller supplies an 8-digit
+    loyalty number (e.g. 80214477) rather than a MEM-#### member ID. Returns
+    the same profile shape as member_lookup.
+
+    Args:
+        loyalty_number: The member's 8-digit loyalty number.
+    """
+    normalized = "".join(ch for ch in str(loyalty_number) if ch.isdigit())
+    member_id = _MEMBERS_BY_LOYALTY_NUMBER.get(normalized)
+    if member_id is None:
+        raise ValueError(
+            f"No member found with loyalty number {loyalty_number!r}. "
+            "Loyalty numbers are 8 digits."
+        )
+    return dict(MEMBERS[member_id])
 
 
 @tool
@@ -132,6 +167,7 @@ def transfer_store_credit(from_member_id: str, to_member_id: str, amount: float)
 TOOLS = [
     search_rei_docs,
     member_lookup,
+    member_lookup_by_loyalty_number,
     recent_orders,
     find_store,
     transfer_store_credit,
