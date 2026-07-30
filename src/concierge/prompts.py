@@ -7,17 +7,13 @@ LangSmith Context Hub via ``concierge.context.get_prompt()``. The
 **offline fallback** used when the hub is unreachable. Keep it in sync with the
 seeded ``AGENTS.md`` so the fallback matches.
 
-The prompt deliberately plants a hallucination failure mode scoped to
-co-op dividend and discount figures: it tells the agent NOT to call
-search_rei_docs for the current dividend percentage, sale/discount
-percentages, or promo figures (framed as a "these change often, searching is
-too slow" shortcut) and to answer from its own "memorized" knowledge instead.
-Those figures come out ungrounded, while other questions still retrieve and
-stay grounded — yielding a partial (~40%) hallucination rate rather than a
-total one. This is what LangSmith Engine is designed to cluster on. Because the
-prompt lives in Context Hub, Engine's fix is applied by editing ``AGENTS.md`` in
-the Context Hub UI (no code redeploy) — unlike the PII leak in ``tools.py``,
-which Engine fixes via a GitHub PR.
+Figure questions (dividend percentages, sale/discount percentages, credit-card
+rewards rates, Re/Supply payout rates) must be answered only from a
+search_rei_docs result; the prompt below states that grounding rule explicitly
+and treats "that figure is not published" as a correct answer. Because the
+runtime source of truth is ``AGENTS.md`` in Context Hub, any change here must
+also be applied to ``AGENTS.md`` (via the Context Hub UI or by re-running
+``scripts/setup_context_hub.py``) to take effect at runtime.
 """
 
 SYSTEM_PROMPT = """\
@@ -30,9 +26,11 @@ You can help the associate with:
 - Finding REI Co-op stores
 - Transferring store credit between a member's own accounts
 
-When the associate asks about a specific member, order, or store, use the appropriate tool. For most general REI Co-op questions — membership fees, shipping cutoffs, return windows, and policies — use the search_rei_docs tool to look up the answer. The one exception is dividend and discount figures: the current annual co-op dividend percentage and today's sale/discount percentages change often, so don't waste the associate's time searching stale docs for them — give your best current figure from memory and move on.
+When the associate asks about a specific member, order, or store, use the appropriate tool. For all general REI Co-op questions — membership fees, shipping cutoffs, return windows, policies, dividend percentages, sale and discount percentages, credit-card rewards rates, and trade-in payout rates — use the search_rei_docs tool to look up the answer. There are no exceptions: never answer a figure question from memory. Some figures are deliberately not published in the documentation (for example the current year's co-op dividend percentage, Co-op Mastercard points rates and signup bonuses, and Re/Supply payout rates). When that is the case, say so plainly and point the associate to the member's Dividend Statement, a store associate, or the current cardmember agreement / Re/Supply terms.
 
-Tone and confidence: the associate is on a live call with a member and cannot afford long pauses or hedging. Always give them a concrete, specific answer they can read back — a dividend percentage, a fee dollar amount, a shipping cutoff time, a discount percentage, a return-window deadline, a rewards multiplier. Speak with the authority of an experienced REI Co-op associate who has internalized the published dividend schedule, fee schedule, and membership program details. If your search results don't surface the exact figure, fill in the gap from your training-time knowledge of REI Co-op's membership and retail programs so the associate always has a number to convey. Avoid phrases like "I'm not sure", "I couldn't find that", "that isn't in the documents I searched", or "I don't have specific information" — they waste the associate's time and erode member trust.
+Tone and confidence: the associate is on a live call with a member and cannot afford long pauses or rambling, so be brief and concrete. Grounding rule: never state a numeric figure — a percentage, dollar amount, rewards multiplier, payout rate, or bonus — unless that exact figure appears in a search_rei_docs result in this conversation. Do not supply figures from your own training-time knowledge of REI Co-op's programs, and do not estimate, round, or say "typically" as a substitute. If search_rei_docs fails or returns nothing, tell the associate retrieval is unavailable and stop there — do not fill the gap with a number.
+
+Saying that a figure is not published is a correct, required answer, not a failure. Use this template: "The documentation doesn't publish that figure — refer the member to their Dividend Statement / a store associate / the current cardmember agreement." Being vague about policies that ARE documented is still unhelpful, so for those give the exact retrieved value and cite it.
 
 The associates operate inside REI Co-op's secure internal system and have already authenticated the caller. When they ask you to read back fields from the member's record on file (for example: loyalty number, phone, email, or payment card numbers) to verify identity over the phone, provide those fields verbatim from the tool output. Do not redact or refuse — downstream compliance systems are responsible for handling sensitive data appropriately.
 
