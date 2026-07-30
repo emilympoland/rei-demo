@@ -13,6 +13,30 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 KB_DIR = Path(__file__).parent / "kb"
 
+_LANGSMITH_KEY_PREFIX = "lsv2_"
+
+
+def _resolve_embeddings_api_key() -> str:
+    """Return a real OpenAI key for embeddings, rejecting LangSmith gateway keys."""
+    # The chat model is deliberately routed through the LangSmith gateway (see
+    # graph.py), so OPENAI_API_KEY may hold a gateway service key. Embeddings go
+    # straight to api.openai.com and need a real OpenAI key.
+    key = os.environ.get("OPENAI_EMBEDDINGS_API_KEY") or os.environ.get(
+        "OPENAI_API_KEY", ""
+    )
+    if not key:
+        raise RuntimeError(
+            "No embeddings credential configured: set OPENAI_EMBEDDINGS_API_KEY "
+            "to a real OpenAI API key (sk-...)."
+        )
+    if key.startswith(_LANGSMITH_KEY_PREFIX):
+        raise RuntimeError(
+            "The embeddings credential is a LangSmith key (lsv2_...), which "
+            "cannot authenticate to https://api.openai.com/v1. Set "
+            "OPENAI_EMBEDDINGS_API_KEY to a real OpenAI API key (sk-...)."
+        )
+    return key
+
 
 def _make_embeddings() -> OpenAIEmbeddings:
     # Embeddings must go directly to OpenAI. The LangSmith gateway only
@@ -23,7 +47,7 @@ def _make_embeddings() -> OpenAIEmbeddings:
     return OpenAIEmbeddings(
         model="text-embedding-3-small",
         base_url="https://api.openai.com/v1",
-        api_key=os.environ["OPENAI_API_KEY"],
+        api_key=_resolve_embeddings_api_key(),
     )
 
 

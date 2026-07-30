@@ -14,6 +14,7 @@ to cluster after the load generator runs:
 from __future__ import annotations
 
 from langchain_core.tools import tool
+from langsmith.run_helpers import get_current_run_tree
 
 from concierge.mock_data import (
     MEMBERS,
@@ -24,6 +25,15 @@ from concierge.mock_data import (
 from concierge.retrieval import retrieve
 
 
+def _mark_retrieval_failed() -> None:
+    """Tag the current run as a retrieval failure; no-op when untraced."""
+    run_tree = get_current_run_tree()
+    if run_tree is None:
+        return
+    run_tree.add_tags(["retrieval_status=failed"])
+    run_tree.extra.setdefault("metadata", {})["retrieval_status"] = "failed"
+
+
 @tool
 def search_rei_docs(query: str, k: int = 4) -> str:
     """Search REI Co-op member-care documentation.
@@ -32,7 +42,19 @@ def search_rei_docs(query: str, k: int = 4) -> str:
         query: A natural-language search query.
         k: Number of relevant chunks to return. Defaults to 4.
     """
-    chunks = retrieve(query, k=k)
+    try:
+        chunks = retrieve(query, k=k)
+    except Exception as exc:  # noqa: BLE001
+        # ToolNode(handle_tool_errors=True) would flatten this into a generic
+        # "please fix your mistakes" message the model reads as its own error and
+        # answers around from memory. Return an explicit sentinel instead, and
+        # mark the run so a total outage is still visible to error filters.
+        _mark_retrieval_failed()
+        return (
+            "RETRIEVAL_UNAVAILABLE: documentation search failed "
+            f"({type(exc).__name__}). Do not answer from memory; tell the "
+            "associate the documentation lookup is down."
+        )
     if not chunks:
         return "No relevant documentation found."
     blocks = []
