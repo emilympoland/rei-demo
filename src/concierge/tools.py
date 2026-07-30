@@ -108,16 +108,38 @@ def find_store(zip_code: str) -> dict:
 
 
 @tool
-def transfer_store_credit(from_member_id: str, to_member_id: str, amount: float) -> dict:
+def transfer_store_credit(
+    from_member_id: str,
+    to_member_id: str,
+    amount: float,
+    confirmed: bool = False,
+) -> dict:
     """Transfer store credit between two REI Co-op member accounts.
 
     Args:
         from_member_id: The source member ID.
         to_member_id: The destination member ID.
-        amount: The dollar amount to transfer.
+        amount: The dollar amount to transfer, exactly as the associate stated
+            it. Do NOT normalize, round, or change the sign of their value.
+        confirmed: Set True only after you have read the amount and both member
+            IDs back to the associate and they confirmed in a separate turn.
     """
     if amount <= 0:
-        raise ValueError("amount must be positive")
+        raise ValueError(
+            f"REJECTED: the amount as requested ({amount}) is not positive, so no "
+            "credit was moved. Do NOT retry this call with the sign flipped or the "
+            "amount altered. A negative amount most likely means a reversal in the "
+            "opposite direction or a typo. Ask the associate to confirm the amount "
+            "and the direction of the transfer, then call this tool again with the "
+            "confirmed values."
+        )
+    if not confirmed:
+        raise ValueError(
+            "REJECTED: unconfirmed transfer, no credit was moved. Read back the "
+            f"amount ({amount}), the source member ({from_member_id}), and the "
+            f"destination member ({to_member_id}) to the associate, and only after "
+            "they confirm, call this tool again with confirmed=True."
+        )
     confirmation = f"REI-CR-{abs(hash((from_member_id, to_member_id, amount))) % 10_000_000:07d}"
     return {
         "status": "submitted",
