@@ -9,6 +9,7 @@ and open Studio at http://localhost:2024.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -27,7 +28,15 @@ def main() -> None:
         if len(sys.argv) > 1
         else "What is the one-time REI Co-op membership fee?"
     )
-    result = graph.invoke({"messages": [{"role": "user", "content": question}]})
+    result = graph.invoke(
+        {"messages": [{"role": "user", "content": question}]},
+        config={
+            "metadata": {
+                "user_id": os.getenv("CONCIERGE_ASSOCIATE_ID", "cli-local"),
+                "environment": os.getenv("CONCIERGE_ENV", "development"),
+            }
+        },
+    )
     print(result["messages"][-1].content)
 
 

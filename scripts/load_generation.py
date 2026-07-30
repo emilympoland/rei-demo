@@ -559,7 +559,11 @@ async def _run_local(
     async def run_one(idx: int, prompt: Prompt) -> None:
         thread_id = f"loadgen-{uuid.uuid4()}"
         tags = ["loadgen", f"category:{prompt.category}"]
-        config = {"configurable": {"thread_id": thread_id}, "tags": tags}
+        config = {
+            "configurable": {"thread_id": thread_id},
+            "tags": tags,
+            "metadata": {"environment": "loadtest", "user_id": "loadgen"},
+        }
         async with sem:
             messages: list[dict] = []
             try:
@@ -612,7 +616,13 @@ async def _run_remote(
                         thread["thread_id"],
                         assistant,
                         input={"messages": [{"role": "human", "content": turn}]},
-                        config={"tags": tags},
+                        config={
+                            "tags": tags,
+                            "metadata": {
+                                "environment": "loadtest",
+                                "user_id": "loadgen",
+                            },
+                        },
                         max_attempts=max_attempts,
                         max_backoff=max_backoff,
                     )

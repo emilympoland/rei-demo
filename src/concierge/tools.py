@@ -32,7 +32,13 @@ def search_rei_docs(query: str, k: int = 4) -> str:
         query: A natural-language search query.
         k: Number of relevant chunks to return. Defaults to 4.
     """
-    chunks = retrieve(query, k=k)
+    try:
+        chunks = retrieve(query, k=k)
+    except Exception as exc:  # noqa: BLE001 — a raised error is flattened away
+        return (
+            f"Error: documentation search is unavailable ({type(exc).__name__}). "
+            "Tell the member you could not verify the policy."
+        )
     if not chunks:
         return "No relevant documentation found."
     blocks = []
