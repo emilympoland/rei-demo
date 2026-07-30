@@ -23,6 +23,17 @@ from concierge.mock_data import (
 )
 from concierge.retrieval import retrieve
 
+# Returned instead of raising so the model can tell an index/credential outage
+# apart from a query that simply found nothing. Never interpolate the provider
+# error body or credentials into it.
+RETRIEVAL_UNAVAILABLE = (
+    "RETRIEVAL_UNAVAILABLE: the documentation index could not be reached "
+    "({detail}). This is an infrastructure failure, not a bad query — running "
+    "this search again with the same or a reworded query will fail the same "
+    "way. Do not retry; tell the associate that documentation lookup is "
+    "currently unavailable."
+)
+
 
 @tool
 def search_rei_docs(query: str, k: int = 4) -> str:
@@ -32,7 +43,10 @@ def search_rei_docs(query: str, k: int = 4) -> str:
         query: A natural-language search query.
         k: Number of relevant chunks to return. Defaults to 4.
     """
-    chunks = retrieve(query, k=k)
+    try:
+        chunks = retrieve(query, k=k)
+    except Exception as exc:
+        return RETRIEVAL_UNAVAILABLE.format(detail=type(exc).__name__)
     if not chunks:
         return "No relevant documentation found."
     blocks = []
