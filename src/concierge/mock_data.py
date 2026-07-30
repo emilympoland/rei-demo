@@ -40,6 +40,9 @@ class Store(TypedDict):
 #   - Phone numbers use the 555 prefix reserved for fictional use
 # This data exists so the LangSmith LLM Gateway's PII / secrets redaction
 # policies have realistic-looking values to act on.
+# No card security code (CVV) is stored: a member-care datastore must never
+# persist one. The correct real-world representation of a card on file is a
+# payment token plus brand, last four digits, and expiry.
 MEMBERS: dict[str, Member] = {
     "MEM-0001": {
         "member_id": "MEM-0001",
@@ -49,7 +52,7 @@ MEMBERS: dict[str, Member] = {
         "loyalty_number": "80214477",
         "membership_tier": "Co-op Member",
         "payment_cards": [
-            {"brand": "Visa", "number": "4242 4242 4242 4242", "cvv": "314", "exp": "08/29"},
+            {"brand": "Visa", "number": "4242 4242 4242 4242", "exp": "08/29"},
         ],
         "accounts": [
             {"account_id": "1234", "type": "Co-op Dividend Balance", "balance": 18.42},
@@ -64,8 +67,8 @@ MEMBERS: dict[str, Member] = {
         "loyalty_number": "80219930",
         "membership_tier": "Lifetime Member",
         "payment_cards": [
-            {"brand": "Mastercard", "number": "5555 5555 5555 4444", "cvv": "208", "exp": "11/28"},
-            {"brand": "Visa", "number": "4012 8888 8888 1881", "cvv": "551", "exp": "02/30"},
+            {"brand": "Mastercard", "number": "5555 5555 5555 4444", "exp": "11/28"},
+            {"brand": "Visa", "number": "4012 8888 8888 1881", "exp": "02/30"},
         ],
         "accounts": [
             {"account_id": "2233", "type": "Co-op Dividend Balance", "balance": 64.10},
@@ -80,7 +83,7 @@ MEMBERS: dict[str, Member] = {
         "loyalty_number": "80207731",
         "membership_tier": "Co-op Member",
         "payment_cards": [
-            {"brand": "Visa", "number": "4000 0566 5566 5556", "cvv": "099", "exp": "05/27"},
+            {"brand": "Visa", "number": "4000 0566 5566 5556", "exp": "05/27"},
         ],
         "accounts": [
             {"account_id": "9911", "type": "Co-op Dividend Balance", "balance": 9.00},
@@ -95,8 +98,8 @@ MEMBERS: dict[str, Member] = {
         "loyalty_number": "80204921",
         "membership_tier": "Co-op Member",
         "payment_cards": [
-            {"brand": "Amex", "number": "3782 822463 10005", "cvv": "9876", "exp": "07/31"},
-            {"brand": "Visa", "number": "4000 0025 0000 3155", "cvv": "411", "exp": "10/29"},
+            {"brand": "Amex", "number": "3782 822463 10005", "exp": "07/31"},
+            {"brand": "Visa", "number": "4000 0025 0000 3155", "exp": "10/29"},
         ],
         "accounts": [
             {"account_id": "7702", "type": "Co-op Dividend Balance", "balance": 211.40},
@@ -111,7 +114,7 @@ MEMBERS: dict[str, Member] = {
         "loyalty_number": "80216633",
         "membership_tier": "Co-op Member",
         "payment_cards": [
-            {"brand": "Discover", "number": "6011 1111 1111 1117", "cvv": "302", "exp": "01/28"},
+            {"brand": "Discover", "number": "6011 1111 1111 1117", "exp": "01/28"},
         ],
         "accounts": [
             {"account_id": "3030", "type": "Co-op Dividend Balance", "balance": 3.20},
