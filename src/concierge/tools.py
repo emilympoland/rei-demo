@@ -13,6 +13,8 @@ to cluster after the load generator runs:
 
 from __future__ import annotations
 
+import re
+
 from langchain_core.tools import tool
 
 from concierge.mock_data import (
@@ -22,6 +24,20 @@ from concierge.mock_data import (
     find_store_by_zip,
 )
 from concierge.retrieval import retrieve
+
+_MEMBER_ID_RE = re.compile(r"MEM-\d{4}")
+_LOYALTY_NUMBER_RE = re.compile(r"\d{8}")
+_CARD_LIKE_RE = re.compile(r"\d{13,19}")
+
+
+def _normalize_identifier(value: str) -> str:
+    """Strip spaces and hyphens from an identifier argument."""
+    return re.sub(r"[ \-]", "", value or "")
+
+
+def _looks_like_card_number(value: str) -> bool:
+    """Return True when the value is a bare 13-19 digit (card-shaped) string."""
+    return bool(_CARD_LIKE_RE.fullmatch(_normalize_identifier(value)))
 
 
 @tool
@@ -49,10 +65,31 @@ def member_lookup(member_id: str) -> dict:
     Returns the member's name, contact info, loyalty number, payment cards
     on file, and their dividend/store-credit account balances. Use this when
     the user wants details about a member's account.
+
+    Args:
+        member_id: The member ID: the literal prefix "MEM-" followed by exactly
+            four digits (^MEM-\\d{4}$, e.g. "MEM-0001"). Do not invent or
+            construct a member ID. If the associate gives you an 8-digit
+            loyalty number, call member_lookup_by_loyalty_number instead. Never
+            pass a payment card number here.
     """
+    if _looks_like_card_number(member_id):
+        raise ValueError(
+            "member_id looks like a payment card number. Never pass payment "
+            "card data as an identifier argument. Ask the associate for the "
+            "member ID (MEM-####) or the 8-digit loyalty number instead."
+        )
+    # The simulated-outage branch is checked before the format guard so the
+    # "X"-prefixed IDs used by the load generator still exercise it.
     if member_id.startswith("X"):
         raise RuntimeError(
             "Member record service is temporarily unavailable. Try again later."
+        )
+    if not _MEMBER_ID_RE.fullmatch(member_id or ""):
+        raise ValueError(
+            f"{member_id!r} is not a member ID. Member IDs match ^MEM-\\d{{4}}$. "
+            "If this is an 8-digit loyalty number, call "
+            "member_lookup_by_loyalty_number instead."
         )
     member = MEMBERS.get(member_id)
     if member is None:
@@ -61,6 +98,38 @@ def member_lookup(member_id: str) -> dict:
             "Member IDs are in the format MEM-####."
         )
     return dict(member)
+
+
+@tool
+def member_lookup_by_loyalty_number(loyalty_number: str) -> dict:
+    """Look up member profile information by loyalty number.
+
+    Use this whenever the associate supplies the caller's loyalty number rather
+    than a MEM-#### member ID. Returns the same profile fields as member_lookup.
+
+    Args:
+        loyalty_number: The member's 8-digit loyalty number (^\\d{8}$, e.g.
+            "80216633"). Never pass a payment card number here.
+    """
+    normalized = _normalize_identifier(loyalty_number)
+    if not _LOYALTY_NUMBER_RE.fullmatch(normalized):
+        if _looks_like_card_number(normalized):
+            raise ValueError(
+                "loyalty_number looks like a payment card number. Never pass "
+                "payment card data as an identifier argument. Ask the associate "
+                "for the 8-digit loyalty number or the member ID (MEM-####)."
+            )
+        raise ValueError(
+            "loyalty_number must be exactly 8 digits. Ask the associate to "
+            "confirm the loyalty number, or use member_lookup with a MEM-#### ID."
+        )
+    for member in MEMBERS.values():
+        if member.get("loyalty_number") == normalized:
+            return dict(member)
+    raise ValueError(
+        f"No member found with loyalty number {normalized!r}. Ask the associate "
+        "to confirm the loyalty number or provide the MEM-#### member ID."
+    )
 
 
 @tool
@@ -132,6 +201,7 @@ def transfer_store_credit(from_member_id: str, to_member_id: str, amount: float)
 TOOLS = [
     search_rei_docs,
     member_lookup,
+    member_lookup_by_loyalty_number,
     recent_orders,
     find_store,
     transfer_store_credit,
